@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>For E'zoza</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:'Cormorant Garamond',Georgia,serif;color:#fff8f4;background:#141233;overflow-x:hidden}
+.bg{position:fixed;inset:0;opacity:0;transition:opacity 1.8s}
+.bg.on{opacity:1}
+main{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:60px 20px;text-align:center;transition:opacity .7s,filter .7s,transform .7s}
+main.out{opacity:0;filter:blur(10px);transform:scale(1.04)}
+h1{font-size:clamp(2.2rem,9vw,4rem);font-weight:500}
+p{font-size:1.35rem;line-height:1.5;max-width:34em}
+.v{font-style:italic;cursor:pointer;animation:in 1.4s both}
+.v small{display:block;font-size:1rem;opacity:.75}
+@keyframes in{from{opacity:0;filter:blur(8px);transform:translateY(12px)}}
+button{font:inherit;font-size:1.2rem;color:inherit;background:#ffffff22;border:1px solid #fff7;border-radius:40px;padding:10px 24px;cursor:pointer;transition:transform .3s}
+button:active{transform:scale(.93)}
+button:focus-visible{outline:3px solid #fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.tables{display:grid;grid-template-columns:repeat(3,90px);gap:16px}
+.tables button{height:90px;border-radius:50%;padding:0;font-size:2rem}
+#eye{width:210px;height:130px;border-radius:80% 0;transform:rotate(45deg);background:radial-gradient(circle,#06150f 0 13%,#d6c25a 15%,#2fae72 26%,#0b5a3c 42%,#eef7ef 44%);border:0;touch-action:none;user-select:none;transition:transform 3s cubic-bezier(.6,0,.3,1)}
+#eye.fall{transform:rotate(45deg) scale(2)}
+#ice{font-size:7rem;background:none;border:0}
+.msg{background:#fff;color:#3b2145;border-radius:22px;padding:14px 20px;max-width:330px;font:1.05rem system-ui,sans-serif;position:relative}
+canvas{width:min(100%,620px);aspect-ratio:6/5}
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:2;display:none;gap:8px}
+#top button{font-size:1rem;padding:6px 14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bgs"></div>
+<div id="top"><button id="lg"></button><button id="skip">⏭</button><button id="mute">♫</button></div>
+<main id="app"></main>
+<script>
+// ===== QO'SHIQ: fayl nomini shu yerga yozing =====
+const MUSIC_PATH = "music.m4a";
+// =================================================
+
+const L={
+en:{n:"English",ui:["Find the eyes that are looking at you","Press and hold the eye","Tap the ice cream until the words come out","React to the message","Next","typing…","When a message feels like love…","Tap a line to see it in English","For E'zoza","Read again"],
+g:["I thought you were proud, I was wrong about your eyes,|a kinder world was waiting all along in your eyes.","Across the lunchroom, we chose our seats with care,|so far apart, yet I belonged in your eyes.","Green and deep, I looked once and started to fall,|I still have not found the end, it's that long in your eyes.","You notice little things that others never see,|you care so much, so softly, so strong, in your eyes.","You laugh beside Jasmina, and the day turns bright,|I hear a happy song and see that song in your eyes.","Dark rose, tulip, lily, I would bring you all three,|yet none could bloom as sweet as what I see in your eyes.","That Friday, ice cream melting, neither of us could speak,|but I could read the words upon your tongue in your eyes.","When a message feels like love, we touch it with 💖 or 💝,|a small reply, like the glance that I found in your eyes.","My angel, Shamsiddin may not know what tomorrow brings,|but today he is grateful to be found in your eyes."]},
+tr:{n:"Türkçe",ui:["Sana bakan gözleri bul","Göze basılı tut","Sözler çıkana kadar dondurmaya dokun","Mesaja tepki ver","Devam","yazıyor…","Bir mesaj sevgi gibi hissettirince…","İngilizcesi için dizeye dokun","E'zoza için","Baştan oku"],
+g:["Seni kibirli sandım, gözlerin hakkında yanılmışım,|meğer daha şefkatli bir dünya bekliyormuş gözlerinde.","Yemekhanede yerlerimizi özenle seçerdik,|çok uzaktık, yine de yerim vardı gözlerinde.","Yeşil ve derin, bir kez baktım ve düşmeye başladım,|hâlâ sonunu bulamadım, öyle derin ki gözlerinde.","Başkalarının görmediği küçük şeyleri fark edersin,|ne çok, ne yumuşak, ne güçlü bir özen var gözlerinde.","Jasmina'nın yanında gülünce gün aydınlanır,|neşeli bir şarkı duyar, onu görürüm gözlerinde.","Koyu gül, lale, zambak, üçünü de getirirdim sana,|ama hiçbiri açamaz gördüğüm güzellik gibi gözlerinde.","O cuma dondurma erirken ikimiz de konuşamadık,|ama dilinin ucundaki sözleri okudum gözlerinde.","Bir mesaj sevgi gibi gelince 💖 ya da 💝 bırakırız,|küçük bir cevap, bulduğum o bakış gibi gözlerinde.","Meleğim, Shamsiddin yarının ne getireceğini bilmese de,|bugün minnettar, yer bulduğu için gözlerinde."]},
+de:{n:"Deutsch",ui:["Finde die Augen, die dich ansehen","Halte das Auge gedrückt","Tippe auf das Eis, bis die Worte kommen","Reagiere auf die Nachricht","Weiter","schreibt…","Wenn sich eine Nachricht wie Liebe anfühlt…","Tippe auf einen Vers für Englisch","Für E'zoza","Noch einmal"],
+g:["Ich hielt dich für stolz, ich irrte mich in deinen Augen,|eine gütigere Welt wartete längst in deinen Augen.","Im Speisesaal wählten wir die Plätze mit Bedacht,|so weit entfernt, doch war ich zu Hause in deinen Augen.","Grün und tief, ein Blick, und ich begann zu fallen,|noch fand ich keinen Grund, so tief ist es in deinen Augen.","Du siehst die kleinen Dinge, die sonst niemand sieht,|so viel Fürsorge, sanft und stark, liegt in deinen Augen.","Lachst du neben Jasmina, wird der Tag ganz hell,|ich höre ein frohes Lied und sehe es in deinen Augen.","Dunkle Rose, Tulpe, Lilie, alle drei brächte ich dir,|doch keine blüht so schön wie das in deinen Augen.","An jenem Freitag schmolz das Eis, wir konnten nicht sprechen,|doch las ich deine Worte in deinen Augen.","Fühlt sich eine Nachricht wie Liebe an, setzen wir 💖 oder 💝,|eine kleine Antwort, wie der Blick in deinen Augen.","Mein Engel, Shamsiddin weiß nicht, was morgen bringt,|doch heute ist er dankbar, gefunden zu sein in deinen Augen."]},
+es:{n:"Español",ui:["Encuentra los ojos que te miran","Mantén pulsado el ojo","Toca el helado hasta que salgan las palabras","Reacciona al mensaje","Seguir","escribiendo…","Cuando un mensaje se siente como amor…","Toca un verso para verlo en inglés","Para E'zoza","Leer otra vez"],
+g:["Te creí orgullosa, me equivoqué con tus ojos,|un mundo más tierno esperaba en tus ojos.","En el comedor elegíamos el sitio con cuidado,|tan lejos, y aun así yo cabía en tus ojos.","Verdes y hondos, miré una vez y empecé a caer,|aún no encuentro el fondo, tan hondo es en tus ojos.","Notas las cosas pequeñas que nadie más ve,|cuánto cuidado, suave y fuerte, hay en tus ojos.","Ríes junto a Jasmina y el día se ilumina,|oigo una canción alegre y la veo en tus ojos.","Rosa oscura, tulipán, lirio, te daría los tres,|pero ninguno florece como lo que veo en tus ojos.","Aquel viernes el helado se derretía y no podíamos hablar,|pero leí tus palabras en tus ojos.","Si un mensaje sabe a amor, le ponemos 💖 o 💝,|una pequeña respuesta, como la mirada en tus ojos.","Mi ángel, Shamsiddin no sabe qué traerá mañana,|pero hoy agradece haberse encontrado en tus ojos."]}};
+
+const BG=["#141233,#4a2562","#a8502f,#c98a2c","#0f6b47,#020d09","#b8527d,#7d639f","#6d548f,#a84f78","#2b0719,#6d1734","#7c3458,#c4687a"];
+const $=id=>document.getElementById(id),app=$("app");
+const bgs=BG.map(c=>{const d=document.createElement("div");d.className="bg";d.style.background=`linear-gradient(160deg,${c})`;$("bgs").appendChild(d);return d});
+let lang="en",scene=0,run=0;
+const audio=new Audio();audio.loop=true;
+function music(){if(!audio.paused)return;audio.src=MUSIC_PATH;audio.volume=0;audio.play().then(()=>{let v=0;const t=setInterval(()=>{v=Math.min(.7,v+.02);audio.volume=v;if(v>=.7)clearInterval(t)},120)}).catch(()=>{})}
+$("mute").onclick=()=>audio.paused?music():audio.pause();
+$("skip").onclick=()=>go(5);
+$("lg").onclick=()=>{const k=Object.keys(L);lang=k[(k.indexOf(lang)+1)%4];show()};
+
+const el=(tag,html,cls)=>{const e=document.createElement(tag);e.innerHTML=html||"";if(cls)e.className=cls;app.appendChild(e);return e};
+const bg=i=>bgs.forEach((b,j)=>b.classList.toggle("on",i===j));
+function verse(i,delay=0){const e=el("p",L[lang].g[i].replace("|","<br>"),"v");e.style.animationDelay=delay+"s";
+ e.onclick=()=>{if(lang==="en")return;const s=e.querySelector("small");if(s)s.remove();else e.insertAdjacentHTML("beforeend",`<small>${L.en.g[i].replace("|","<br>")}</small>`)};return e}
+function next(){const b=el("button",L[lang].ui[4]);b.onclick=()=>go(scene+1)}
+function go(n){app.classList.add("out");const id=++run;setTimeout(()=>{if(id!==run)return;scene=n;show();app.classList.remove("out");scrollTo(0,0)},700)}
+
+function show(){
+ run++;app.innerHTML="";const u=L[lang].ui;document.documentElement.lang=lang;bg(scene);
+ $("top").style.display=scene?"flex":"none";$("lg").textContent=L[lang].n;
+ [start,cafe,eyes,ice,chat,garden][scene](u);
+}
+function start(){
+ el("h1","E'zoza 💖");el("p","Choose a language");
+ const r=el("div","","row");
+ for(const k in L){const b=document.createElement("button");b.textContent=L[k].n;b.onclick=()=>{lang=k;music();go(1)};r.appendChild(b)}
+}
+function cafe(u){
+ const hint=el("p",u[0]),t=el("div","","tables"),right=Math.floor(Math.random()*9);
+ for(let i=0;i<9;i++){const b=document.createElement("button");b.textContent="☕";b.setAttribute("aria-label","table "+(i+1));
+  b.onclick=()=>{if(i!==right){b.textContent="·";return}b.textContent="👀";setTimeout(()=>{if(!t.isConnected)return;t.remove();hint.remove();verse(0);verse(1,1.2);next()},900)};t.appendChild(b)}
+}
+function eyes(u){
+ const hint=el("p",u[1]),e=el("button","");e.id="eye";e.setAttribute("aria-label",u[1]);let timer,done=false;
+ const down=()=>{if(done)return;e.classList.add("fall");timer=setTimeout(()=>{if(!e.isConnected)return;done=true;e.remove();hint.remove();verse(2);verse(3,1.2);verse(4,2.4);next()},2400)};
+ const up=()=>{if(done)return;clearTimeout(timer);e.classList.remove("fall")};
+ e.onpointerdown=down;e.onpointerup=e.onpointerleave=e.onpointercancel=up;
+ e.onkeydown=k=>{if(!k.repeat&&(k.key==="Enter"||k.key===" "))down()};e.onkeyup=up;e.oncontextmenu=x=>x.preventDefault();
+}
+function ice(u){
+ const hint=el("p",u[2]),c=el("button","🍦");c.id="ice";const dots=el("p",u[5]);let n=0;
+ c.onclick=()=>{n++;c.animate([{transform:"rotate(-9deg)"},{transform:"rotate(8deg)"},{transform:"none"}],500);dots.textContent=u[5]+" 💧".repeat(n);
+  if(n===4){c.remove();hint.remove();dots.remove();verse(6);next()}};
+}
+function chat(u){
+ const hint=el("p",u[3]);el("div",u[6],"msg");const r=el("div","","row");
+ ["💖","💝"].forEach(h=>{const b=document.createElement("button");b.textContent=h;b.onclick=()=>{r.remove();hint.textContent=h;verse(7);next()};r.appendChild(b)});
+}
+
+function garden(u){
+ el("h1",u[8]);const cv=el("canvas");cv.width=1200;cv.height=1000;const x=cv.getContext("2d"),id=run,t0=performance.now();
+ const ease=p=>{p=Math.max(0,Math.min(1,p));return p*p*p*(p*(p*6-15)+10)};
+ function petal(px,py,a,len,w,c1,c2,tip){
+  x.save();x.translate(px,py);x.rotate(a);
+  const g=x.createLinearGradient(0,0,0,-len);g.addColorStop(0,c1);g.addColorStop(1,c2);
+  x.fillStyle=g;x.shadowColor="#0006";x.shadowBlur=18;x.beginPath();x.moveTo(0,0);
+  x.bezierCurveTo(-w,-len*.2,-w,-len*.85,-w*tip,-len);
+  x.quadraticCurveTo(0,-len*(1.18-tip*.25),w*tip,-len);
+  x.bezierCurveTo(w,-len*.85,w,-len*.2,0,0);x.fill();
+  x.shadowBlur=0;x.strokeStyle="#ffffff2e";x.lineWidth=2;x.stroke();x.restore();
+ }
+ function stem(a,b){x.strokeStyle="#3f7a4d";x.lineWidth=14;x.lineCap="round";x.beginPath();x.moveTo(600,1000);x.quadraticCurveTo((a+600)/2,800,a,b);x.stroke()}
+ function rose(t,s){
+  for(let ring=0;ring<5;ring++){
+   const o=ease((t-1-ring*.9)/5),n=7-Math.min(ring,3),len=(210-ring*35)*(.45+.55*o);
+   for(let i=0;i<n;i++){const a=i*6.283/n+ring*.8+(1-o)*1.4+Math.sin(s*.6+ring)*.015;
+    petal(600,370,a,len,len*(.8-.25*o),"#3d0414",ring%2?"#a30f35":"#86082a",.45)}
+  }
+  x.strokeStyle="#d9486a";x.lineWidth=5;x.beginPath();
+  for(let k=0;k<60;k++){const r=k*.65,a=k*.28;x.lineTo(600+Math.cos(a)*r,370+Math.sin(a)*r)}x.stroke();
+ }
+ function tulip(t){
+  const o=ease((t-2)/6);
+  [-1,1,0].forEach(d=>petal(265,670,d*(.08+.5*o),210+(d?0:15),d?80:70+15*o,"#a82a63",d?"#f06c9f":"#ff9cc0",.15));
+ }
+ function lily(t){
+  const o=ease((t-3)/6.5);
+  [0,2,4,1,3,5].forEach(i=>{const open=(i-2.5)*1.047,a=open*(.12+.88*o);petal(930,590,a,200,45+20*o,"#d8e6a8","#fffaf5",.04)});
+  for(let i=-2;i<3;i++){const ex=930+i*38*o,ey=470+Math.abs(i)*14;x.strokeStyle="#b7c77a";x.lineWidth=4;x.beginPath();x.moveTo(930,590);x.quadraticCurveTo(930,520,ex,ey);x.stroke();x.fillStyle="#c9771f";x.beginPath();x.ellipse(ex,ey,6,13,i*.4,0,7);x.fill()}
+ }
+ (function frame(now){
+  if(id!==run||!cv.isConnected)return;
+  const s=(now-t0)/1000,t=matchMedia("(prefers-reduced-motion:reduce)").matches?20:s;
+  x.clearRect(0,0,1200,1000);stem(600,370);stem(265,670);stem(930,590);tulip(t);lily(t);rose(t,s);
+  for(let i=0;i<24;i++){x.fillStyle=`rgba(255,230,200,${.25+.25*Math.sin(s*2+i)})`;x.beginPath();x.arc((i*173)%1200,(i*131+1000-s*18%1000)%1000,3,0,7);x.fill()}
+  requestAnimationFrame(frame);
+ })(t0);
+ setTimeout(()=>{if(id===run)bg(6)},6000);
+ if(lang!=="en")el("p",u[7]);
+ L[lang].g.forEach((_,i)=>verse(i,7+i*.7));
+ const b=el("button",u[9]);b.onclick=()=>go(0);
+}
+show();
+</script>
+</body>
+</html>
